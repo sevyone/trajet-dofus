@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Créateur de trajet Dofus - Rouge/Noir</title>
+
+  <!-- Polices (optionnel) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg0:#0a0a0a;
+      --text:#eceff4;
+      --muted:#9aa1a8;
+      --panel:rgba(24,8,12,0.72);
+      --panel-border:rgba(255,255,255,0.08);
+      --accent:#ef4444;      /* rouge principal */
+      --accent-2:#f43f5e;    /* rose/rouge secondaire */
+      --glow:rgba(239,68,68,.55);
+      --ok:#22c55e;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --shadow:0 10px 30px rgba(0,0,0,0.45);
+    }
+
+    /* Fond */
+    body{
+      font-family:"Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 800px at 10% -10%, #1a0b0e 0%, transparent 60%),
+        radial-gradient(1000px 600px at 100% 0%, #2a0c11 0%, transparent 60%),
+        linear-gradient(180deg, #0b0b0b 0%, #090909 100%);
+      color:var(--text);
+      margin:0;
+      padding:16px;
+      overflow:hidden;
+    }
+
+    /* Titre */
+    h2{
+      text-align:center;
+      margin:10px 0 14px;
+      font-size:22px;
+      letter-spacing:.2px;
+      background:linear-gradient(90deg, #f87171, #f43f5e);
+      -webkit-background-clip:text; background-clip:text;
+      color:transparent;
+      text-shadow:0 0 18px rgba(244,63,94,.18);
+    }
+
+    /* Barre de contrôle */
+    #controls{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      padding:10px 14px;
+      background:linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--panel-border);
+      border-radius:14px;
+      box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.04);
+      backdrop-filter:blur(10px);
+      margin-bottom:12px;
+    }
+
+    /* Boutons */
+    button, #downloadLink{
+      padding:10px 16px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      color:white;
+      font-size:14px;
+      letter-spacing:.2px;
+      transition:transform .12s ease, box-shadow .2s ease, background .3s ease, border-color .2s ease, opacity .2s ease;
+      box-shadow:0 6px 16px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.05);
+      text-decoration:none;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+    }
+    button:hover, #downloadLink:hover{ transform:translateY(-1px); box-shadow:0 10px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.06); }
+    button:active, #downloadLink:active{ transform:translateY(0); }
+
+    #saveBtn{ background:linear-gradient(135deg, #b91c1c, #ef4444); }
+    #loadBtn{ background:linear-gradient(135deg, #7f1d1d, #dc2626); }
+    #resetBtn{ background:linear-gradient(135deg, #450a0a, #991b1b); }
+    #zoomIn, #zoomOut{ background:linear-gradient(135deg, #be123c, #f43f5e); }
+    #exportBtn{ background:linear-gradient(135deg, #9f1239, #ef4444); }
+    #copyBtn{ background:linear-gradient(135deg, #dc2626, #ef4444); }
+    #closeExport{ background:linear-gradient(135deg, #7f1d1d, #ef4444); }
+    #downloadLink{ background:linear-gradient(135deg, #991b1b, #dc2626); }
+
+    /* Infos */
+    #info{
+      background:linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      padding:8px 12px;
+      border-radius:12px;
+      font-size:12px;
+      color:var(--muted);
+      border:1px solid var(--panel-border);
+      box-shadow:var(--shadow);
+    }
+
+    /* Options (checkbox) */
+    label.opt{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      background:rgba(255,255,255,0.06);
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      border:1px solid var(--panel-border);
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+    }
+    label.opt input[type="checkbox"]{
+      width:18px; height:18px;
+      accent-color:var(--accent);
+      cursor:pointer;
+    }
+
+    /* Conteneur carte */
+    #mapContainer{
+      width:100%;
+      height:calc(100vh - 140px);
+      overflow:auto;
+      background:rgba(8,8,8,0.86);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:16px;
+      padding:6px;
+      position:relative;
+      cursor:grab;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.04), 0 20px 40px rgba(0,0,0,.45);
+      backdrop-filter:blur(8px);
+    }
+    #mapContainer:active{ cursor:grabbing; }
+
+    /* Scrollbar custom */
+    #mapContainer::-webkit-scrollbar{ width:12px; height:12px; }
+    #mapContainer::-webkit-scrollbar-track{ background:rgba(255,255,255,.05); border-radius:10px; }
+    #mapContainer::-webkit-scrollbar-thumb{
+      background:linear-gradient(180deg, #ef4444, #9f1239);
+      border-radius:10px; border:2px solid rgba(0,0,0,.45);
+    }
+
+    /* Grille */
+    #map{
+      display:grid;
+      gap:1px;
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      margin:12px;
+      width:fit-content;
+      position:relative;
+      padding:16px;
+      border-radius:12px;
+    }
+
+    /* Cellules */
+    .cell{
+      background:linear-gradient(180deg, #151515 0%, #0e0e0e 100%);
+      font-size:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      cursor:pointer;
+      border:1px solid #272727;
+      color:#a3a3a3;
+      border-radius:8px;
+      transition:transform 120ms ease, background .25s ease, box-shadow .25s ease, border-color .25s ease, color .25s ease;
+      box-shadow:inset 0 -2px 0 rgba(255,255,255,.03), 0 2px 8px rgba(0,0,0,.26);
+      width:40px; height:40px; /* taille de base, modifiée dynamiquement */
+    }
+    .cell:hover{
+      transform:translateY(-1px);
+      background:linear-gradient(180deg, #1b1b1b, #131313);
+      border-color:#3a3a3a;
+      color:#ffd1d1;
+    }
+    .cell.active{
+      background:
+        radial-gradient(220px circle at 30% 20%, rgba(239,68,68,.22), transparent 35%),
+        linear-gradient(180deg, #2a0f12 0%, #3a1619 100%);
+      color:#ffe9e9;
+      border-color:#ef4444;
+      box-shadow:0 8px 20px var(--glow), inset 0 0 0 1px rgba(239,68,68,.25);
+      transform:translateY(-1px) scale(1.02);
+      z-index:10;
+    }
+
+    /* Badge d’ordre */
+    .cell .order{
+      position:absolute;
+      top:2px; right:2px;
+      background:linear-gradient(135deg, #ff6b6b, #dc2626);
+      color:#0f0f0f;
+      font-size:10px;
+      padding:3px 5px;
+      border-radius:6px;
+      font-weight:800;
+      border:1px solid rgba(255,255,255,.25);
+      box-shadow:0 2px 8px rgba(239,68,68,.45);
+    }
+
+    /* Canvas du tracé (glow rouge) */
+    canvas{
+      position:absolute;
+      pointer-events:none;
+      left:0; top:0;
+      z-index:5;
+      mix-blend-mode:screen;
+      filter:drop-shadow(0 0 10px rgba(239,68,68,.55)) saturate(1.05);
+    }
+
+    /* Panneau d’export (glass) */
+    #exportPanel{
+      position:fixed;
+      right:12px; bottom:12px;
+      width:420px; max-width:calc(100vw - 24px);
+      height:230px;
+      background:rgba(10,8,10,0.9);
+      border:1px solid rgba(255,255,255,0.06);
+      border-radius:16px;
+      padding:8px;
+      display:none;
+      z-index:999;
+      box-shadow:0 20px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.04);
+      backdrop-filter:blur(12px) saturate(1.08);
+    }
+    #exportPanel textarea{
+      width:100%;
+      height:calc(100% - 44px);
+      background:#0b0b0b;
+      color:#ffcccc;
+      font-family:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:13px;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:12px;
+      padding:10px 12px;
+      resize:none;
+      box-shadow:inset 0 0 24px rgba(0,0,0,.5);
+    }
+    #exportPanel .row{
+      margin-top:6px;
+      display:flex;
+      gap:8px;
+      justify-content:flex-end;
+    }
+
+    /* Accessibilité focus */
+    :focus-visible{
+      outline:2px solid var(--accent);
+      outline-offset:2px;
+    }
+
+    /* Réduction d’animations si préférence utilisateur */
+    @media (prefers-reduced-motion: reduce){
+      *{ transition:none !important; animation:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <h2>🗺️ Créateur de trajet Dofus - Carte complète</h2>
+
+  <div id="controls">
+    <button id="saveBtn">💾 SAVE</button>
+    <button id="loadBtn">📂 LOAD</button>
+    <button id="resetBtn">🗑️ RESET</button>
+    <button id="zoomOut">➖ Zoom -</button>
+    <button id="zoomIn">➕ Zoom +</button>
+
+    <label class="opt" title="active/désactive gather"><input type="checkbox" id="gatherCkb" checked> gather = true</label>
+    <label class="opt" title="Dofus: monter = y - 1"><input type="checkbox" id="yUpNeg" checked> Haut = y-1</label>
+
+    <button id="exportBtn">📤 EXPORT LUA</button>
+
+    <div id="info">Étapes du trajet: <span id="count">0</span> | Zoom: <span id="zoomLevel">100%</span></div>
+    <input type="file" id="fileInput" style="display:none" accept=".json" />
+  </div>
+
+  <div id="mapContainer">
+    <div id="map"></div>
+  </div>
+
+  <!-- Panneau d’export -->
+  <div id="exportPanel">
+    <textarea id="exportOut" readonly placeholder='Les lignes s’affichent ici, ex:
+{ map = "-27,-36", changeMap = "right", gather = true },'></textarea>
+    <div class="row">
+      <button id="copyBtn">📋 Copier</button>
+      <a id="downloadLink" download="route.lua">⬇️ Télécharger</a>
+      <button id="closeExport">❌ Fermer</button>
+    </div>
+  </div>
+
+  <script>
+    const map = document.getElementById("map");
+    const mapContainer = document.getElementById("mapContainer");
+    const coords = [];
+    const cellMap = new Map(); // Accès direct aux cellules
+
+    // Coordonnées de la carte complète de Dofus
+    const startX = -80, endX = 80;
+    const startY = -80, endY = 80;
+
+    let cellSize = 40; // Taille des cellules en pixels
+    let isDragging = false;
+    let startDragX = 0;
+    let startDragY = 0;
+    let scrollLeft = 0;
+    let scrollTop = 0;
+    let hasMoved = false;
+
+    function keyXY(x, y){ return `${x},${y}`; }
+    function getCell(x, y){ return cellMap.get(keyXY(x,y)); }
+
+    function updateGridStyle() {
+      const cols = endX - startX + 1;
+      map.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+      map.style.gridTemplateRows = `repeat(${endY - startY + 1}, ${cellSize}px)`;
+
+      document.querySelectorAll('.cell').forEach(cell => {
+        cell.style.width = cellSize + 'px';
+        cell.style.height = cellSize + 'px';
+        cell.style.fontSize = Math.max(8, cellSize / 5) + 'px';
+      });
+      document.getElementById('zoomLevel').textContent = Math.round((cellSize / 40) * 100) + '%';
+      drawPath();
+    }
+
+    function createGrid() {
+      map.innerHTML = '';
+      cellMap.clear();
+      for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+          const cell = document.createElement("div");
+          cell.classList.add("cell");
+          cell.dataset.x = x;
+          cell.dataset.y = y;
+          cell.textContent = `${x},${y}`;
+          cellMap.set(keyXY(x,y), cell);
+
+          cell.addEventListener("click", (e) => {
+            // Ne pas activer la case si on vient de faire un drag
+            if (hasMoved) {
+              hasMoved = false;
+              return;
+            }
+            e.stopPropagation();
+            toggleCell(cell);
+          });
+          map.appendChild(cell);
+        }
+      }
+      updateGridStyle();
+    }
+
+    function refreshOrders(){
+      // Supprimer tous les badges d'ordre
+      document.querySelectorAll('.cell .order').forEach(s => s.remove());
+      // Recréer selon l'ordre dans coords
+      coords.forEach((c, idx) => {
+        const cell = getCell(c.x, c.y);
+        if (cell){
+          const orderSpan = document.createElement('span');
+          orderSpan.className = 'order';
+          orderSpan.textContent = idx + 1;
+          cell.appendChild(orderSpan);
+        }
+      });
+    }
+
+    function toggleCell(cell) {
+      const x = parseInt(cell.dataset.x);
+      const y = parseInt(cell.dataset.y);
+
+      if (cell.classList.contains("active")) {
+        // Retirer le point
+        cell.classList.remove("active");
+        const i = coords.findIndex(c => c.x === x && c.y === y);
+        if (i !== -1) coords.splice(i, 1);
+        refreshOrders();
+      } else {
+        // Ajouter le point
+        cell.classList.add("active");
+        coords.push({ x, y });
+        refreshOrders();
+      }
+
+      document.getElementById('count').textContent = coords.length;
+      drawPath();
+    }
+
+    function drawPath() {
+      // Supprimer l'ancien canvas
+      document.querySelectorAll("canvas").forEach(c => c.remove());
+      if (coords.length < 2) return;
+
+      // Créer le canvas pour dessiner les lignes
+      const canvas = document.createElement("canvas");
+      canvas.width = map.offsetWidth;
+      canvas.height = map.offsetHeight;
+      map.appendChild(canvas);
+
+      const ctx = canvas.getContext("2d");
+
+      // Style des lignes (rouge)
+      ctx.strokeStyle = "#FF4D4D";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = "#FF4D4D";
+
+      // Dessiner les lignes entre chaque point
+      ctx.beginPath();
+      coords.forEach((c, i) => {
+        const col = c.x - startX;
+        const row = c.y - startY;
+        const cx = col * (cellSize + 1) + cellSize / 2 + 1;
+        const cy = row * (cellSize + 1) + cellSize / 2 + 1;
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+
+      // Dessiner des cercles aux points
+      coords.forEach((c, i) => {
+        const col = c.x - startX;
+        const row = c.y - startY;
+        const cx = col * (cellSize + 1) + cellSize / 2 + 1;
+        const cy = row * (cellSize + 1) + cellSize / 2 + 1;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? "#00FF00" : (i === coords.length - 1 ? "#FF0000" : "#FF4D4D");
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    // Drag to scroll
+    mapContainer.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      hasMoved = false;
+      startDragX = e.pageX;
+      startDragY = e.pageY;
+      scrollLeft = mapContainer.scrollLeft;
+      scrollTop = mapContainer.scrollTop;
+      mapContainer.style.cursor = 'grabbing';
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const x = e.pageX, y = e.pageY;
+      const walkX = startDragX - x;
+      const walkY = startDragY - y;
+      if (Math.abs(walkX) > 3 || Math.abs(walkY) > 3) hasMoved = true;
+      mapContainer.scrollLeft = scrollLeft + walkX;
+      mapContainer.scrollTop = scrollTop + walkY;
+    });
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+      mapContainer.style.cursor = 'grab';
+    });
+
+    // Zoom
+    document.getElementById("zoomIn").onclick = () => {
+      if (cellSize < 60) {
+        cellSize += 5;
+        updateGridStyle();
+      }
+    };
+    document.getElementById("zoomOut").onclick = () => {
+      if (cellSize > 20) {
+        cellSize -= 5;
+        updateGridStyle();
+      }
+    };
+
+    // SAVE (JSON de points x,y)
+    document.getElementById("saveBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(coords, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "trajet_dofus.json";
+      a.click();
+    };
+
+    // LOAD
+    document.getElementById("loadBtn").onclick = () => document.getElementById("fileInput").click();
+    document.getElementById("fileInput").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          coords.length = 0;
+          document.querySelectorAll(".cell").forEach(c => {
+            c.classList.remove("active");
+            const orderSpan = c.querySelector('.order');
+            if (orderSpan) orderSpan.remove();
+          });
+          data.forEach(({x, y}) => {
+            const cell = getCell(x, y);
+            if (cell) {
+              cell.classList.add("active");
+              coords.push({x, y});
+            }
+          });
+          refreshOrders();
+          document.getElementById('count').textContent = coords.length;
+          drawPath();
+        } catch (err) {
+          alert("Erreur lors du chargement du fichier: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // RESET
+    document.getElementById("resetBtn").onclick = () => {
+      if (coords.length > 0 && !confirm("Êtes-vous sûr de vouloir effacer tout le trajet ?")) return;
+      coords.length = 0;
+      document.querySelectorAll(".cell").forEach(c => {
+        c.classList.remove("active");
+        const orderSpan = c.querySelector('.order');
+        if (orderSpan) orderSpan.remove();
+      });
+      document.querySelectorAll("canvas").forEach(c => c.remove());
+      document.getElementById('count').textContent = '0';
+    };
+
+    // Direction entre deux points
+    function getDirection(a, b, yUpNegative = true){
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (dx === 1 && dy === 0) return { en: 'right',  fr: 'droite' };
+      if (dx === -1 && dy === 0) return { en: 'left',   fr: 'gauche' };
+      if (yUpNegative){
+        if (dx === 0 && dy === -1) return { en: 'top',    fr: 'haut' };
+        if (dx === 0 && dy ===  1) return { en: 'bottom', fr: 'bas' };
+      } else {
+        if (dx === 0 && dy ===  1) return { en: 'top',    fr: 'haut' };
+        if (dx === 0 && dy === -1) return { en: 'bottom', fr: 'bas' };
+      }
+      return null; // non adjacent
+    }
+
+    // Build export text (Lua-like) sans commentaires
+    function buildExport(){
+      const yUpNeg = document.getElementById('yUpNeg').checked;
+      const gather = document.getElementById('gatherCkb').checked ? 'true' : 'false';
+      const lines = [];
+      for (let i = 0; i < coords.length; i++){
+        const cur = coords[i];
+        const next = coords[i+1];
+        const m = `${cur.x},${cur.y}`;
+        if (next){
+          const d = getDirection(cur, next, yUpNeg);
+          if (d){
+            lines.push(`{ map = "${m}", changeMap = "${d.en}", gather = ${gather} },`);
+          } else {
+            lines.push(`{ map = "${m}", gather = ${gather} },`);
+          }
+        } else {
+          lines.push(`{ map = "${m}", gather = ${gather} },`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    // EXPORT panel
+    const exportPanel = document.getElementById('exportPanel');
+    const exportOut = document.getElementById('exportOut');
+    const downloadLink = document.getElementById('downloadLink');
+    document.getElementById('exportBtn').onclick = () => {
+      const text = buildExport();
+      exportOut.value = text || '-- (Aucune étape)';
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      downloadLink.href = url;
+      downloadLink.download = 'route.lua';
+      exportPanel.style.display = 'block';
+    };
+    document.getElementById('copyBtn').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(exportOut.value);
+        const btn = document.getElementById('copyBtn');
+        const prev = btn.textContent;
+        btn.textContent = '✅ Copié';
+        setTimeout(() => btn.textContent = prev, 1200);
+      } catch {
+        alert('Impossible de copier (permissions).');
+      }
+    };
+    document.getElementById('closeExport').onclick = () => {
+      exportPanel.style.display = 'none';
+    };
+
+    // Centrer la vue sur [0,0]
+    function scrollToCoord(x, y){
+      const col = x - startX;
+      const row = y - startY;
+      const step = (cellSize + 1);
+      const cx = col * step + cellSize / 2 + 1;
+      const cy = row * step + cellSize / 2 + 1;
+      mapContainer.scrollLeft = Math.max(0, cx - mapContainer.clientWidth / 2);
+      mapContainer.scrollTop  = Math.max(0, cy - mapContainer.clientHeight / 2);
+    }
+
+    // Initialisation
+    createGrid();
+    setTimeout(() => scrollToCoord(0, 0), 100);
+  </script>
+</body>
+</html>
